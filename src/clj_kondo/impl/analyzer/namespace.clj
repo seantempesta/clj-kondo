@@ -535,7 +535,7 @@
                             sc)))))
         _ (when meta-node (common/analyze-expression** ctx meta-node))
         meta-node-meta (when meta-node
-                         (try (sexpr meta-node)
+                         (try (meta/meta-node->map ctx meta-node)
                               (catch Exception _ nil)))
         ns-meta (if meta-node-meta
                   (merge metadata meta-node-meta)

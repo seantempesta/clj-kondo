@@ -981,12 +981,12 @@
         ;; use dorun to force evaluation, we don't use the result!
         _ (when meta-node (dorun (analyze-expression** meta-ctx meta-node)))
         _ (when meta-node2 (dorun (analyze-expression** meta-ctx meta-node2)))
-        meta-node-meta (when meta-node (sexpr meta-node))
+        meta-node-meta (when meta-node (meta/meta-node->map ctx meta-node))
         [doc-node docstring] (or (and meta-node-meta
                                       (:doc meta-node-meta)
                                       (docstring/docs-from-meta meta-node))
                                  [doc-node docstring])
-        meta-node2-meta (when meta-node2 (sexpr meta-node2))
+        meta-node2-meta (when meta-node2 (meta/meta-node->map ctx meta-node2))
         [doc-node docstring] (or (and meta-node2-meta
                                       (:doc meta-node2-meta)
                                       (docstring/docs-from-meta meta-node2))

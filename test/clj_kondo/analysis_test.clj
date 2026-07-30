@@ -1460,6 +1460,16 @@
                                       {:var-definitions {:meta true}}}}))]
       (is (= [:source.meta/request :clojure.string/value]
              (get-in result [:analysis :var-definitions 0
+                             :meta :contract]))))
+    (let [result
+          (with-in-str
+            (str "(ns source.meta (:require [clojure.string :as str]))\n"
+                 "(defn f {:contract [::request ::str/value]} [] true)")
+            (clj-kondo/run! {:lint ["-"]
+                             :config {:analysis
+                                      {:var-definitions {:meta true}}}}))]
+      (is (= [:source.meta/request :clojure.string/value]
+             (get-in result [:analysis :var-definitions 0
                              :meta :contract])))))
   (testing "def"
     (testing "all"
