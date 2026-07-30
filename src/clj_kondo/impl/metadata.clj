@@ -3,10 +3,15 @@
   (:require
    [clj-kondo.impl.analyzer.common :as common]
    [clj-kondo.impl.linters.keys :as key-linter]
+   [clj-kondo.impl.rewrite-clj.node.keyword :as keyword-node]
    [clj-kondo.impl.utils :as utils]))
 
 (defn meta-node->map [ctx node]
-  (let [s (utils/sexpr node)]
+  (let [source-ns (get-in ctx [:ns :name])
+        aliases (get-in ctx [:ns :aliases])
+        s (binding [keyword-node/*autoresolve-ns* source-ns
+                    keyword-node/*autoresolve-aliases* aliases]
+            (utils/sexpr node))]
     (cond (keyword? s) {s true}
           (map? s)
           (do

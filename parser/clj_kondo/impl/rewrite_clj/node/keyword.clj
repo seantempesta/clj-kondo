@@ -9,6 +9,10 @@
   current namespace at hook-load time."
   nil)
 
+(def ^:dynamic *autoresolve-aliases*
+  "Source namespace aliases used when materializing `::alias/name` as data."
+  {})
+
 ;; ## Node
 
 (defrecord KeywordNode [k namespaced?]
@@ -16,12 +20,16 @@
   (tag [_] :token)
   (printable-only? [_] false)
   (sexpr [_]
-    (if (and namespaced?
-             (not (namespace k)))
-      (keyword
-        (name (ns-name *ns*))
-        (name k))
-      k))
+    (cond
+      (and namespaced? (not (namespace k)))
+      (keyword (name (or *autoresolve-ns* (ns-name *ns*))) (name k))
+
+      (and namespaced? (contains? *autoresolve-aliases*
+                                  (symbol (namespace k))))
+      (keyword (str (get *autoresolve-aliases* (symbol (namespace k))))
+               (name k))
+
+      :else k))
   (length [this]
     (let [c (inc (count (name k)))]
       (if namespaced?

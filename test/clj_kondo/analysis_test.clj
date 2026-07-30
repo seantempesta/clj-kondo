@@ -1451,6 +1451,16 @@
           :defined-by->lint-as 'clojure.core/defprotocol} m))
 
 (deftest meta-var-test
+  (testing "auto-resolved keywords use the analyzed source namespace"
+    (let [result
+          (with-in-str
+            "(ns source.meta (:require [clojure.string :as str]))\n(def ^{:contract [::request ::str/value]} x true)"
+            (clj-kondo/run! {:lint ["-"]
+                             :config {:analysis
+                                      {:var-definitions {:meta true}}}}))]
+      (is (= [:source.meta/request :clojure.string/value]
+             (get-in result [:analysis :var-definitions 0
+                             :meta :contract])))))
   (testing "def"
     (testing "all"
       (is (= (ana-def-expected {:meta {:no-doc true}
