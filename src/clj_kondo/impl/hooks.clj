@@ -96,8 +96,20 @@
 (def ^:private hook-resolve-cache
   (volatile! {}))
 
+;; The hooks' own context, kept here and not in sci.ctx-store's root: that
+;; var holds the context SCI binds while it evaluates, so clj-kondo called
+;; from inside a host's SCI evaluation would load its hooks in the host's
+;; context. A hook function runs with sci.ctx-store/*ctx* bound to this
+;; context (see `hook-fn`).
+(def ^:private hooks-ctx (volatile! nil))
+
+(defn- in-hooks-ctx [f]
+  (when f
+    (fn [& args]
+      (store/with-ctx @hooks-ctx (apply f args)))))
+
 (defn reset-ctx! []
-  (store/reset-ctx! (initial-ctx))
+  (vreset! hooks-ctx (initial-ctx))
   (vreset! hook-resolve-cache {}))
 
 (reset-ctx!)
@@ -249,7 +261,7 @@
                                    ns
                                    (if reload? :reload "")
                                    x)))]
-              (sci/eval-string* (store/get-ctx) code))))
+              (sci/eval-string* @hooks-ctx code))))
         (when-let [x (or (get-in hook-cfg [:macroexpand sym])
                           (some (fn [group-sym]
                                   (get-in hook-cfg [:macroexpand (symbol (str group-sym)
@@ -270,7 +282,7 @@
                                      ns
                                      (if reload? :reload "")
                                      x)))
-                    the-var (sci/eval-string* (store/get-ctx) code)]
+                    the-var (sci/eval-string* @hooks-ctx code)]
                 (when (and the-var (not (string? x)) (not (:macro (meta the-var))))
                   (binding [*out* *err*]
                     (println (str "WARNING: macroexpand hook " x " is not a macro"))))
@@ -309,7 +321,7 @@
            k [ns-sym var-sym]
            v (get @hook-resolve-cache k hook-not-found)]
        (if (identical? v hook-not-found)
-         (let [ret (hook-fn* ctx config ns-sym var-sym)]
+         (let [ret (in-hooks-ctx (hook-fn* ctx config ns-sym var-sym))]
            (vswap! hook-resolve-cache assoc k ret)
            ret)
          v))
